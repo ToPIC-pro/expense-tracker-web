@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Учёт личных расходов</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            color: #18243b;
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        .subtitle {
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        .summary {
+            background: #2447a6;
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .summary p {
+            margin: 0 0 10px;
+            color: #dbeafe;
+        }
+
+        .total {
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px #00000008;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 21px;
+        }
+
+        .add-form {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto;
+            gap: 12px;
+        }
+
+        input, select {
+            width: 100%;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #d5dce6;
+            border-radius: 7px;
+            font-size: 14px;
+            background: white;
+        }
+
+        button {
+            border: none;
+            border-radius: 7px;
+            padding: 12px 18px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .add-btn {
+            background: #2447a6;
+            color: white;
+        }
+
+        .add-btn:hover {
+            background: #193684;
+        }
+
+        .delete-btn {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 8px 12px;
+        }
+
+        .delete-btn:hover {
+            background: #fecaca;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 15px 10px;
+            border-bottom: 1px solid #e8edf3;
+        }
+
+        th {
+            color: #64748b;
+            font-size: 13px;
+            background: #f8fafc;
+        }
+
+        .amount {
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .category {
+            background: #edf2ff;
+            color: #2447a6;
+            border-radius: 6px;
+            padding: 5px 9px;
+            font-size: 13px;
+        }
+
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 30px;
+        }
+
+        footer {
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        @media (max-width: 700px) {
+            .add-form {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <h1>Учёт личных расходов</h1>
+
+        <p class="subtitle">
+            Управление расходами и личным бюджетом
+        </p>
+
+        <div class="summary">
+            <p>Общая сумма расходов</p>
+            <div class="total">
+                {{ "%.2f"|format(total) }} ₽
+            </div>
+            <p style="margin-top: 12px;">
+                Количество записей: {{ expenses|length }}
+            </p>
+        </div>
+
+        <div class="card">
+            <h2>Добавить расход</h2>
+
+            <form class="add-form"
+                  method="post"
+                  action="/add">
+
+                <input type="text"
+                       name="title"
+                       placeholder="Название расхода"
+                       maxlength="255"
+                       required>
+
+                <input type="number"
+                       name="amount"
+                       placeholder="Сумма, ₽"
+                       min="0.01"
+                       max="99999999.99"
+                       step="0.01"
+                       required>
+
+                <select name="category" required>
+                    <option value="" disabled selected>
+                        Категория
+                    </option>
+
+                    {% for category in categories %}
+                        <option value="{{ category }}">
+                            {{ category }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <button class="add-btn" type="submit">
+                    Добавить
+                </button>
+
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>История расходов</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Название</th>
+                            <th>Категория</th>
+                            <th>Сумма</th>
+                            <th>Дата</th>
+                            <th>Действие</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for expense in expenses %}
+                        <tr>
+                            <td>{{ expense.title }}</td>
+
+                            <td>
+                                <span class="category">
+                                    {{ expense.category }}
+                                </span>
+                            </td>
+
+                            <td class="amount">
+                                {{ "%.2f"|format(expense.amount) }} ₽
+                            </td>
+
+                            <td>
+                                {{ expense.created_at.strftime("%d.%m.%Y") }}
+                            </td>
+
+                            <td>
+                                <form method="post"
+                                      action="/delete/{{ expense.id }}">
+                                    <button class="delete-btn"
+                                            type="submit">
+                                        Удалить
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="empty">
+                                Расходов пока нет.
+                                Добавьте первую запись.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <footer>
+            Лабораторная работа №10 |
+            Flask + MySQL + Docker Compose
+        </footer>
+
+    </div>
+</body>
+</html>
